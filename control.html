@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Control — Mundial 2026</title>
+<style>
+  :root {
+    --gold: #c8a84b;
+    --dark: #111118;
+    --card: #1c1c26;
+    --border: rgba(200,168,75,0.2);
+    --text: #e8e8f0;
+    --muted: #7a7a9a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--dark); color:var(--text); font-family:'Arial',sans-serif; min-height:100vh; padding-bottom:40px; }
+
+  header {
+    background: linear-gradient(135deg, #1a1400, #2a2000);
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 18px;
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top:0; z-index:10;
+  }
+  header .ico { font-size:24px; }
+  header h1 { font-size:15px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
+  header p { font-size:11px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; background:#22c55e; margin-left:auto;
+         box-shadow:0 0 0 3px rgba(34,197,94,.25); animation:glow 1.5s ease-in-out infinite; }
+  .dot.off { background:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.25); animation:none; }
+  @keyframes glow { 0%,100%{box-shadow:0 0 0 3px rgba(34,197,94,.25)} 50%{box-shadow:0 0 0 7px rgba(34,197,94,.08)} }
+
+  main { padding:14px; display:flex; flex-direction:column; gap:12px; max-width:460px; margin:0 auto; }
+
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+  .card-head { padding:9px 16px; background:rgba(200,168,75,.07); border-bottom:1px solid var(--border);
+               font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .card-body { padding:14px 16px; }
+
+  /* PREVIEW */
+  .preview {
+    background:#0d0d14; border-radius:10px; padding:10px 16px;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    font-size:14px; font-weight:800; letter-spacing:.04em; margin-bottom:12px;
+  }
+  .preview-score {
+    background: linear-gradient(135deg,#2a2000,#1a1400);
+    border:1px solid var(--gold);
+    padding:5px 16px; border-radius:6px; font-size:18px;
+    color:#fff;
+  }
+
+  /* EQUIPOS */
+  .team-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .team-col { display:flex; flex-direction:column; gap:6px; }
+  label { font-size:10px; color:var(--muted); font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .flag-row { display:flex; gap:6px; }
+  input[type=text] {
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:8px; color:#fff; font-size:14px; font-weight:700;
+    padding:9px 10px; outline:none; width:100%; text-transform:uppercase;
+    transition:border-color .2s;
+  }
+  input[type=text]:focus { border-color:var(--gold); }
+  .flag-inp { width:50px!important; flex-shrink:0; text-align:center; font-size:20px; padding:6px 4px!important; }
+
+  .btn-apply {
+    width:100%; margin-top:10px;
+    background:linear-gradient(135deg,#2a1e00,#3a2a00);
+    border:1px solid var(--gold); color:var(--gold);
+    padding:11px; border-radius:9px;
+    font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    cursor:pointer; transition:opacity .15s;
+  }
+  .btn-apply:active { opacity:.75; }
+
+  /* SCORE */
+  .score-grid { display:grid; grid-template-columns:1fr 40px 1fr; gap:10px; align-items:center; }
+  .score-col { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .score-lbl { font-size:10px; color:var(--muted); font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+  .score-big { font-size:52px; font-weight:900; color:#fff; line-height:1; }
+  .score-btns { display:flex; gap:8px; }
+  .btn-plus {
+    background:var(--gold); color:#0d0900;
+    width:46px; height:46px; border-radius:9px;
+    font-size:24px; font-weight:900; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .1s, opacity .1s;
+  }
+  .btn-minus {
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); color:#fff;
+    width:36px; height:36px; border-radius:8px;
+    font-size:22px; font-weight:900; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .1s, opacity .1s;
+  }
+  .btn-plus:active, .btn-minus:active { transform:scale(.92); opacity:.8; }
+  .vs { font-size:18px; color:var(--muted); font-weight:900; text-align:center; padding-top:10px; }
+
+  /* CLOCK */
+  .clock-disp {
+    text-align:center; font-size:56px; font-weight:900; color:#fff;
+    letter-spacing:.03em; font-variant-numeric:tabular-nums; line-height:1; margin-bottom:3px;
+  }
+  .clock-disp.running { color:var(--gold); }
+  .clock-sub { text-align:center; font-size:10px; color:var(--muted); font-weight:700;
+               letter-spacing:.15em; text-transform:uppercase; margin-bottom:14px; }
+  .clock-main { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .btn-start { background:#16a34a; color:#fff; }
+  .btn-stop  { background:#dc2626; color:#fff; }
+  .btn-start, .btn-stop {
+    padding:13px; border-radius:10px; border:none; cursor:pointer;
+    font-size:13px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+    transition:opacity .15s, transform .1s;
+  }
+  .btn-start:active, .btn-stop:active { transform:scale(.95); opacity:.85; }
+  .clock-sub-btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .btn-sec {
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); color:var(--text);
+    padding:10px 4px; border-radius:9px; font-size:11px; font-weight:700;
+    letter-spacing:.03em; cursor:pointer; text-align:center;
+    transition:background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  .btn-sec.active { background:rgba(200,168,75,.15); border-color:var(--gold); color:var(--gold); }
+  .btn-sec:active { transform:scale(.94); }
+
+  /* RESET */
+  .btn-reset {
+    width:100%; background:rgba(220,38,38,.1); border:1px solid rgba(220,38,38,.3);
+    color:#fc8181; padding:12px; border-radius:10px; cursor:pointer;
+    font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    transition:opacity .15s;
+  }
+  .btn-reset:active { opacity:.7; }
+
+  /* TOAST */
+  #toast {
+    position:fixed; bottom:20px; left:50%;
+    transform:translateX(-50%) translateY(16px);
+    background:#1e293b; border:1px solid var(--gold);
+    color:#fff; font-size:12px; font-weight:600;
+    padding:8px 22px; border-radius:20px;
+    opacity:0; transition:opacity .2s, transform .2s;
+    pointer-events:none; white-space:nowrap;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="ico">⚽</span>
+  <div>
+    <h1>Control Marcador</h1>
+    <p>Mundial 2026</p>
+  </div>
+  <div class="dot off" id="dot"></div>
+</header>
+
+<main>
+
+  <!-- PREVIEW -->
+  <div class="card">
+    <div class="card-head">Vista previa</div>
+    <div class="card-body">
+      <div class="preview">
+        <span id="pf-h">🏳</span>
+        <span id="pn-h" style="color:#fff;font-weight:900">LOC</span>
+        <div class="preview-score"><span id="ps-h">0</span> – <span id="ps-a">0</span></div>
+        <span id="pn-a" style="color:#fff;font-weight:900">VIS</span>
+        <span id="pf-a">🏳</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- EQUIPOS -->
+  <div class="card">
+    <div class="card-head">🏳 Equipos</div>
+    <div class="card-body">
+      <div class="team-grid">
+        <div class="team-col">
+          <label>Local</label>
+          <div class="flag-row">
+            <input type="text" class="flag-inp" id="i-fh" value="🇲🇽" maxlength="2">
+            <input type="text" id="i-nh" value="MEX" maxlength="4">
+          </div>
+        </div>
+        <div class="team-col">
+          <label>Visitante</label>
+          <div class="flag-row">
+            <input type="text" class="flag-inp" id="i-fa" value="🇺🇸" maxlength="2">
+            <input type="text" id="i-na" value="USA" maxlength="4">
+          </div>
+        </div>
+      </div>
+      <button class="btn-apply" id="btn-teams">✓ Aplicar equipos</button>
+    </div>
+  </div>
+
+  <!-- MARCADOR -->
+  <div class="card">
+    <div class="card-head">⚽ Marcador</div>
+    <div class="card-body">
+      <div class="score-grid">
+        <div class="score-col">
+          <div class="score-lbl" id="lbl-h">MEX</div>
+          <div class="score-big" id="sc-h">0</div>
+          <div class="score-btns">
+            <button class="btn-minus" id="m-h">–</button>
+            <button class="btn-plus"  id="p-h">+</button>
+          </div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="score-col">
+          <div class="score-lbl" id="lbl-a">USA</div>
+          <div class="score-big" id="sc-a">0</div>
+          <div class="score-btns">
+            <button class="btn-minus" id="m-a">–</button>
+            <button class="btn-plus"  id="p-a">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELOJ -->
+  <div class="card">
+    <div class="card-head">⏱ Cronómetro</div>
+    <div class="card-body">
+      <div class="clock-disp" id="cd">00:00</div>
+      <div class="clock-sub" id="cs">1er Tiempo · Detenido</div>
+      <div class="clock-main">
+        <button class="btn-start" id="btn-go">▶ Iniciar</button>
+        <button class="btn-stop"  id="btn-pause">⏸ Pausar</button>
+      </div>
+      <div class="clock-sub-btns">
+        <button class="btn-sec active" id="b-h1">1er Tiempo</button>
+        <button class="btn-sec"        id="b-h2">2do Tiempo</button>
+        <button class="btn-sec"        id="b-rc">↺ Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET TOTAL -->
+  <div class="card">
+    <div class="card-head">⚠ Partido</div>
+    <div class="card-body">
+      <button class="btn-reset" id="btn-full">Reiniciar partido completo</button>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast">✓ Guardado</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // 🔥 REEMPLAZÁ CON TU CONFIG FIREBASE
+  const firebaseConfig = {
+  apiKey: "AIzaSyBSun-5lQg-Vw71OwoOkyfjLBbzX2f0GGs",
+  authDomain: "marcador-72c03.firebaseapp.com",
+  databaseURL: "https://marcador-72c03-default-rtdb.firebaseio.com",
+  projectId: "marcador-72c03",
+  storageBucket: "marcador-72c03.firebasestorage.app",
+  messagingSenderId: "817300954956",
+  appId: "1:817300954956:web:eae0d2ea18d196b94f79e9"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+    apiKey: "REPLACE_API_KEY",
+    authDomain: "REPLACE_AUTH_DOMAIN",
+    databaseURL: "REPLACE_DATABASE_URL",
+    projectId: "REPLACE_PROJECT_ID",
+    storageBucket: "REPLACE_STORAGE_BUCKET",
+    messagingSenderId: "REPLACE_SENDER_ID",
+    appId: "REPLACE_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getDatabase(app);
+  const matchRef = ref(db, 'match');
+
+  let S = {
+    teams: { homeName:'MEX', awayName:'USA', homeFlag:'🇲🇽', awayFlag:'🇺🇸' },
+    scoreHome: 0, scoreAway: 0,
+    clock: { running:false, baseSeconds:0, startedAt:0, half:1 }
+  };
+
+  let localTick = null;
+
+  function pad(n){ return String(Math.floor(n)).padStart(2,'0'); }
+  function fmt(s){ return `${pad(s/60)}:${pad(s%60)}`; }
+
+  function toast(msg='✓ Guardado'){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'), 1800);
+  }
+
+  function push(){ set(matchRef, S).then(()=>toast()).catch(()=>toast('⚠ Sin conexión')); }
+
+  function tickLocal(){
+    const c = S.clock;
+    let sec;
+    if(c.running){
+      const el = Math.floor((Date.now()-c.startedAt)/1000);
+      const mx = c.half===1 ? 45*60 : 90*60;
+      sec = Math.min((c.baseSeconds||0)+el, mx);
+    } else { sec = c.baseSeconds||0; }
+    document.getElementById('cd').textContent = fmt(sec);
+  }
+
+  function updateUI(){
+    // preview
+    document.getElementById('pf-h').textContent = S.teams.homeFlag;
+    document.getElementById('pf-a').textContent = S.teams.awayFlag;
+    document.getElementById('pn-h').textContent = S.teams.homeName;
+    document.getElementById('pn-a').textContent = S.teams.awayName;
+    document.getElementById('ps-h').textContent = S.scoreHome;
+    document.getElementById('ps-a').textContent = S.scoreAway;
+    // score labels
+    document.getElementById('lbl-h').textContent = S.teams.homeName;
+    document.getElementById('lbl-a').textContent = S.teams.awayName;
+    document.getElementById('sc-h').textContent  = S.scoreHome;
+    document.getElementById('sc-a').textContent  = S.scoreAway;
+    // half buttons
+    document.getElementById('b-h1').classList.toggle('active', S.clock.half===1);
+    document.getElementById('b-h2').classList.toggle('active', S.clock.half===2);
+    // clock display
+    const cd = document.getElementById('cd');
+    const cs = document.getElementById('cs');
+    cd.className = 'clock-disp' + (S.clock.running?' running':'');
+    cs.textContent = (S.clock.half===1?'1er Tiempo':'2do Tiempo') + ' · ' + (S.clock.running?'▶ Corriendo':'⏸ Detenido');
+    if(localTick) clearInterval(localTick);
+    tickLocal();
+    if(S.clock.running) localTick = setInterval(tickLocal, 500);
+  }
+
+  // Sync from Firebase
+  onValue(matchRef, snap => {
+    const d = snap.val();
+    if(d){ S = d; updateUI(); }
+    document.getElementById('dot').classList.remove('off');
+  });
+
+  // Connection indicator
+  onValue(ref(db,'.info/connected'), snap => {
+    document.getElementById('dot').classList.toggle('off', !snap.val());
+  });
+
+  // Live preview while typing
+  ['i-fh','i-nh','i-fa','i-na'].forEach(id => {
+    document.getElementById(id).addEventListener('input', ()=>{
+      document.getElementById('pf-h').textContent = document.getElementById('i-fh').value||'🏳';
+      document.getElementById('pf-a').textContent = document.getElementById('i-fa').value||'🏳';
+      document.getElementById('pn-h').textContent = document.getElementById('i-nh').value||'LOC';
+      document.getElementById('pn-a').textContent = document.getElementById('i-na').value||'VIS';
+    });
+  });
+
+  // Inputs: sync with state
+  ['i-nh','i-na'].forEach(id => {
+    document.getElementById(id).addEventListener('input', e => {
+      e.target.value = e.target.value.toUpperCase();
+    });
+  });
+
+  // Equipos
+  document.getElementById('btn-teams').addEventListener('click', ()=>{
+    S.teams = {
+      homeName: document.getElementById('i-nh').value.toUpperCase()||'LOC',
+      awayName: document.getElementById('i-na').value.toUpperCase()||'VIS',
+      homeFlag: document.getElementById('i-fh').value||'🏳',
+      awayFlag: document.getElementById('i-fa').value||'🏳',
+    };
+    push();
+  });
+
+  // Score
+  document.getElementById('p-h').addEventListener('click', ()=>{ S.scoreHome=(S.scoreHome||0)+1; push(); });
+  document.getElementById('m-h').addEventListener('click', ()=>{ S.scoreHome=Math.max(0,(S.scoreHome||0)-1); push(); });
+  document.getElementById('p-a').addEventListener('click', ()=>{ S.scoreAway=(S.scoreAway||0)+1; push(); });
+  document.getElementById('m-a').addEventListener('click', ()=>{ S.scoreAway=Math.max(0,(S.scoreAway||0)-1); push(); });
+
+  // Clock
+  document.getElementById('btn-go').addEventListener('click', ()=>{
+    if(S.clock.running) return;
+    S.clock.startedAt = Date.now();
+    S.clock.running = true;
+    push();
+  });
+
+  document.getElementById('btn-pause').addEventListener('click', ()=>{
+    if(!S.clock.running) return;
+    const el = Math.floor((Date.now()-S.clock.startedAt)/1000);
+    const mx = S.clock.half===1 ? 45*60 : 90*60;
+    S.clock.baseSeconds = Math.min((S.clock.baseSeconds||0)+el, mx);
+    S.clock.running = false;
+    push();
+  });
+
+  document.getElementById('b-h1').addEventListener('click', ()=>{
+    if(S.clock.running){ toast('⏸ Pausá primero'); return; }
+    S.clock.half = 1;
+    push();
+  });
+
+  document.getElementById('b-h2').addEventListener('click', ()=>{
+    if(S.clock.running){ toast('⏸ Pausá primero'); return; }
+    S.clock.half = 2;
+    S.clock.baseSeconds = 45*60;
+    push();
+  });
+
+  document.getElementById('b-rc').addEventListener('click', ()=>{
+    if(S.clock.running){ toast('⏸ Pausá primero'); return; }
+    S.clock.baseSeconds = S.clock.half===1 ? 0 : 45*60;
+    push();
+  });
+
+  document.getElementById('btn-full').addEventListener('click', ()=>{
+    if(!confirm('¿Reiniciar todo el partido?')) return;
+    S.scoreHome = 0; S.scoreAway = 0;
+    S.clock = { running:false, baseSeconds:0, startedAt:0, half:1 };
+    push();
+  });
+
+  updateUI();
+</script>
+</body>
+</html>

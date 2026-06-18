@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Overlay Marcador Mundial 2026</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: transparent;
+    width: 1365px;
+    height: 768px;
+    overflow: hidden;
+    font-family: 'Arial Black', 'Arial', sans-serif;
+  }
+
+  /* ── CONTENEDOR PRINCIPAL ── */
+  #wrapper {
+    position: relative;
+    width: 1365px;
+    height: 768px;
+  }
+
+  /* ── IMAGEN BASE (tu PSD exportado) ── */
+  #bg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1365px;
+    height: 768px;
+    object-fit: fill;
+    pointer-events: none;
+  }
+
+  /* ══════════════════════════════════════
+     ZONAS DINÁMICAS — ajustadas al PNG
+     ══════════════════════════════════════ */
+
+  /* EQUIPO LOCAL — bloque negro izquierdo grande */
+  #team-home {
+    position: absolute;
+    top: 296px;
+    left: 62px;
+    width: 310px;
+    height: 118px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  /* EQUIPO VISITANTE — bloque negro derecho grande */
+  #team-away {
+    position: absolute;
+    top: 296px;
+    right: 62px;
+    width: 310px;
+    height: 118px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .team-flag {
+    width: 64px;
+    height: 44px;
+    border-radius: 4px;
+    object-fit: cover;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    /* Si usás emoji de bandera en vez de imagen: */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    line-height: 1;
+  }
+
+  .team-name {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    white-space: nowrap;
+  }
+
+  /* GOLES LOCAL — bloque negro pequeño izquierda */
+  #score-home {
+    position: absolute;
+    top: 305px;
+    left: 382px;
+    width: 110px;
+    height: 102px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* GOLES VISITANTE — bloque negro pequeño derecha */
+  #score-away {
+    position: absolute;
+    top: 305px;
+    right: 382px;
+    width: 110px;
+    height: 102px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-num {
+    font-size: 58px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.7);
+    font-variant-numeric: tabular-nums;
+    transition: transform 0.12s ease, color 0.2s ease;
+  }
+
+  .score-num.bump {
+    transform: scale(1.35);
+    color: #c8a84b;
+  }
+
+  /* TIEMPO — bloque negro inferior centrado */
+  #time-block {
+    position: absolute;
+    top: 458px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  #time-display {
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    line-height: 1;
+  }
+
+  #time-display.running { color: #c8a84b; }
+
+  #time-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  #time-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #c8a84b;
+    animation: blink 1.1s ease-in-out infinite;
+  }
+
+  #time-dot.off {
+    background: rgba(255,255,255,0.3);
+    animation: none;
+  }
+
+  #time-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* ── FLASH DE GOL ── */
+  #goal-flash {
+    position: absolute;
+    top: 580px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.8);
+    background: linear-gradient(135deg, #c8a84b, #a07830);
+    color: #1a1200;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 8px 28px;
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  #goal-flash.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+</style>
+</head>
+<body>
+<div id="wrapper">
+
+  <!-- TU PNG DE FONDO — reemplazá "marcador.png" con el nombre de tu archivo -->
+  <img id="bg" src="marcador.png" alt="">
+
+  <!-- EQUIPO LOCAL -->
+  <div id="team-home">
+    <div class="team-flag" id="flag-home">🏳</div>
+    <div class="team-name" id="name-home">LOC</div>
+  </div>
+
+  <!-- EQUIPO VISITANTE -->
+  <div id="team-away">
+    <div class="team-flag" id="flag-away">🏳</div>
+    <div class="team-name" id="name-away">VIS</div>
+  </div>
+
+  <!-- GOLES -->
+  <div id="score-home"><span class="score-num" id="sh">0</span></div>
+  <div id="score-away"><span class="score-num" id="sa">0</span></div>
+
+  <!-- TIEMPO -->
+  <div id="time-block">
+    <div id="time-display">00:00</div>
+    <div id="time-status">
+      <div id="time-dot" class="off"></div>
+      <span id="time-label">Detenido</span>
+    </div>
+  </div>
+
+  <!-- FLASH GOL -->
+  <div id="goal-flash">⚽ GOOOL</div>
+
+</div>
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // 🔥 REEMPLAZÁ CON TU CONFIG FIREBASE
+  const firebaseConfig = {
+  apiKey: "AIzaSyBSun-5lQg-Vw71OwoOkyfjLBbzX2f0GGs",
+  authDomain: "marcador-72c03.firebaseapp.com",
+  databaseURL: "https://marcador-72c03-default-rtdb.firebaseio.com",
+  projectId: "marcador-72c03",
+  storageBucket: "marcador-72c03.firebasestorage.app",
+  messagingSenderId: "817300954956",
+  appId: "1:817300954956:web:eae0d2ea18d196b94f79e9"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+    apiKey: "REPLACE_API_KEY",
+    authDomain: "REPLACE_AUTH_DOMAIN",
+    databaseURL:   "REPLACE_DATABASE_URL",
+    projectId: "REPLACE_PROJECT_ID",
+    storageBucket: "REPLACE_STORAGE_BUCKET",
+    messagingSenderId: "REPLACE_SENDER_ID",
+    appId: "REPLACE_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  let prevH = 0, prevA = 0;
+  let clockInterval = null;
+  let goalTimer = null;
+
+  function pad(n) { return String(Math.floor(n)).padStart(2,'0'); }
+  function fmt(s) { return `${pad(s/60)}:${pad(s%60)}`; }
+
+  function bump(el) {
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 320);
+  }
+
+  function showGoal(team) {
+    const name = team === 'home'
+      ? document.getElementById('name-home').textContent
+      : document.getElementById('name-away').textContent;
+    const flash = document.getElementById('goal-flash');
+    flash.textContent = `⚽ GOOOL ${name}`;
+    flash.classList.add('show');
+    if (goalTimer) clearTimeout(goalTimer);
+    goalTimer = setTimeout(() => flash.classList.remove('show'), 3500);
+  }
+
+  function tickClock(c) {
+    if (clockInterval) clearInterval(clockInterval);
+    const disp = document.getElementById('time-display');
+    const dot = document.getElementById('time-dot');
+    const lbl = document.getElementById('time-label');
+
+    if (c.running) {
+      dot.classList.remove('off');
+      disp.classList.add('running');
+      lbl.textContent = c.half === 1 ? '1ER TIEMPO' : '2DO TIEMPO';
+      clockInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - c.startedAt) / 1000);
+        const max = c.half === 1 ? 45*60 : 90*60;
+        disp.textContent = fmt(Math.min((c.baseSeconds||0) + elapsed, max));
+      }, 500);
+    } else {
+      dot.classList.add('off');
+      disp.classList.remove('running');
+      lbl.textContent = 'DETENIDO';
+      disp.textContent = fmt(c.baseSeconds || 0);
+    }
+  }
+
+  onValue(ref(db, 'match'), snap => {
+    const d = snap.val();
+    if (!d) return;
+
+    // Equipos
+    if (d.teams) {
+      document.getElementById('flag-home').textContent = d.teams.homeFlag || '🏳';
+      document.getElementById('flag-away').textContent = d.teams.awayFlag || '🏳';
+      document.getElementById('name-home').textContent = d.teams.homeName || 'LOC';
+      document.getElementById('name-away').textContent = d.teams.awayName || 'VIS';
+    }
+
+    // Goles
+    const sh = document.getElementById('sh');
+    const sa = document.getElementById('sa');
+    const gh = d.scoreHome ?? 0;
+    const ga = d.scoreAway ?? 0;
+    if (gh > prevH) { bump(sh); showGoal('home'); }
+    if (ga > prevA) { bump(sa); showGoal('away'); }
+    sh.textContent = gh;
+    sa.textContent = ga;
+    prevH = gh; prevA = ga;
+
+    // Reloj
+    if (d.clock) tickClock(d.clock);
+  });
+</script>
+</body>
+</html>
